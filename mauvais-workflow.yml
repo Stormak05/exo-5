@@ -1,0 +1,48 @@
+# Workflow "généré par une IA" pour un stagiaire de DodoSzenberg Industries.
+# Il fonctionne… mais ne doit PAS partir en production en l'état.
+# Exercice 5 : trouvez les problèmes avec la checklist du cours.
+
+name: ci-memoatelier
+
+on:
+  push:
+  pull_request_target:
+
+permissions: write-all
+
+env:
+  VERCEL_TOKEN: "colle-ton-token-vercel-ici"
+
+jobs:
+  test-api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@master
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: latest
+      - run: npm install
+      - run: npm test
+      - run: echo "Connexion Supabase avec ${{ secrets.SUPABASE_ANON_KEY }}"
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@master
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source=/repo
+
+  deploy-api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@master
+      - run: npm install -g vercel
+      - run: vercel deploy --prod --yes --token=$VERCEL_TOKEN
